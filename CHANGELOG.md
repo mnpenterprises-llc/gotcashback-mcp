@@ -4,6 +4,22 @@ The hosted server at `https://mcp.gotcashback.com` is deployed continuously; the
 the one reported in `serverInfo` and the server card, and is bumped when the registry listing is
 republished. Dates are the dates the change went live.
 
+## 1.1.2 — 2026-11-27
+
+Registry republish; the server reports 1.1.2 once the release below is deployed.
+
+- **Points and miles as cash** — cashback rates from airline-miles, credit-card and points portals
+  are reported as the cash they are worth, converted with the programme's point value: "600 miles"
+  at 0.01 a mile is a `fixedamount` of 6, and "2 miles / $" at 0.015 a mile is a `percent` of 3.
+  Previously `rate` carried the raw points number.
+- **`original_rate`** — new field on a cashback rate with the portal's own wording ("Up to 600
+  miles"); absent for cash portals.
+- **`points` rate type** — a points or miles rate whose programme has no point value is typed
+  `points` (in addition to `percent` and `fixedamount`); `rate` is then the raw points number and
+  should not be shown as a percentage or an amount of money.
+- `get_best_deals_by_brand` / `get_best_deals_by_category` rank a miles rate by its converted
+  percentage; one with no point value can no longer be a store's best rate.
+
 ## 1.1.1 — 2026-10-09
 
 Registry republish with an updated listing description; the server reports 1.1.1. Rolls up the

@@ -185,9 +185,12 @@ Every property carries a `description` in the tool's `outputSchema`; the essenti
 
 - **Store**: `store_id`, `name`, `country_code`, `url` (GotCashback store page), `domain`,
   `has_gift_cards` + `gift_cards_url` (by-country lists), `cashback_rates[]` (cashback tools).
-- **Cashback rate**: `portal` (who offers it), `type` (`percent` or `fixedamount`), `rate`, `upto`
-  (true = "up to X%", varies by category), `location` (`online` or `in-store`), `url` (tracked
-  click-through that activates the cashback).
+- **Cashback rate**: `portal` (who offers it), `type` (`percent`, `fixedamount` or `points`), `rate`,
+  `upto` (true = "up to X%", varies by category), `location` (`online` or `in-store`), `url` (tracked
+  click-through that activates the cashback), `original_rate` (points and miles portals only: the
+  portal's own wording, e.g. "Up to 600 miles"). Points and miles are reported as the cash they are
+  worth, converted with the programme's point value; when a programme has no point value the type is
+  `points` and `rate` is the raw points number.
 - **Gift card**: `seller`, `type` (`Digital` / `Physical`), `value_type` (1 = fixed `value`/`price`,
   2 = ranges `value_from`…`value_to` / `price_from`…`price_to`), `discount_percent` (off face value),
   `count`, `url` (tracked purchase link). The store wrapper adds `gift_cards_url`.
