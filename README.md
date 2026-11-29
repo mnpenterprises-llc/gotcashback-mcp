@@ -1,18 +1,20 @@
 # GotCashback MCP server
 
-**Endpoint:** `https://mcp.gotcashback.com` (Streamable HTTP) · **Docs:** https://www.gotcashback.com/mcp-server/ · **Registry name:** `com.gotcashback/gotcashback` · **Version:** 1.1.2
+**Endpoint:** `https://mcp.gotcashback.com` (Streamable HTTP) · **Docs:** https://www.gotcashback.com/mcp-server/ · **Registry name:** `com.gotcashback/gotcashback` · **Version:** 1.2.0
 
 GotCashback is a cashback comparison service, not a cashback portal. It compares the current cashback
-rates published by **113 cashback portals across 42 countries (40 in the United States)** for online
+rates published by **138 cashback portals across 50 countries (44 in the United States)** for online
 and in-store retailers, and finds discounted gift cards from multiple sellers. Rates are refreshed
-several times a day. Founded in 2020; operated by MNP Enterprises, LLC.
+several times a day. It also carries a US credit card catalog: rewards, sign-up bonuses and the
+card-linked offers that apply at a store. Founded in 2020; operated by MNP Enterprises, LLC.
 
-The coverage numbers above are as of October 2026; the live figures are at
+The coverage numbers above are as of November 2026; the live figures are at
 https://api.gotcashback.com/v1/coverage and in the server card.
 
-All comparison tools work **without an account**. Signing in with a GotCashback account (OAuth 2.1,
-dynamic client registration, PKCE) unlocks the account tools: profile, favorite stores, and cashback /
-gift card alerts.
+All comparison and credit card catalog tools work **without an account**. Signing in with a
+GotCashback account (OAuth 2.1, dynamic client registration, PKCE) unlocks the account tools: profile,
+favorite stores, cashback / gift card alerts, and your own credit cards ranked for a store or a spend
+category.
 
 Every store, cashback rate, gift card and portal sign-up bonus in a result carries a tracked
 GotCashback link (`url`, plus `gift_cards_url` where relevant). Cashback is only credited, gift card
@@ -80,6 +82,10 @@ same URL.
 - "Where can I buy dog food with the biggest discount?"
 - "Which UK cashback portals pay via PayPal, and which one has the lowest minimum payout?"
 - "Does TopCashback offer a sign-up bonus, and how often does it pay out?"
+- "What are the best credit cards with no annual fee?"
+- "What is the sign-up bonus on the Chase Sapphire Preferred?"
+- "Which credit card should I use at Nike?" *(your own cards when signed in)*
+- "Which of my cards is best for groceries?" *(account tool, prompts for sign-in)*
 - "Alert me when Nike's cashback rate reaches 10%." *(account tool, prompts for sign-in)*
 - "Add Best Buy to my favorite stores." *(account tool, prompts for sign-in)*
 
@@ -98,6 +104,9 @@ a plain question goes straight to the right lookup without any preliminary listi
 | Which stores offer cashback in a country | `get_stores_by_country` |
 | Which countries are covered | `get_countries` |
 | Favorites and alerts ("add Best Buy to my favorites", "alert me when Nike hits 10%") | `toggle_favorite_store` / `set_store_alert` |
+| Which credit card to use at a named store ("which card should I use at Nike?") | `get_my_best_cards_by_store_name` when signed in, otherwise `get_credit_card_offers_by_store_name` |
+| Which of the user's cards is best for a spend category ("best card for groceries") | `get_my_best_cards_by_category` |
+| Credit cards in general ("best no-annual-fee cards", "what is the Sapphire Preferred bonus?") | `get_credit_cards`, then `get_credit_card_by_id` for one card in full |
 
 ```
 User intent
@@ -142,6 +151,17 @@ All read-only, idempotent and anonymous.
 | `get_portal_by_id` | Portal by ID | `portal_id` (required) | `{ portal: Portal }` |
 | `get_countries` | Supported countries | — | `{ countries: Country[] }` |
 
+### Credit card tools (no sign-in)
+
+All read-only, idempotent and anonymous. They cover the countries where GotCashback has a card catalog
+(the United States at present; elsewhere the results are empty).
+
+| Tool | Title | Parameters | Returns (`structuredContent`) |
+|---|---|---|---|
+| `get_credit_cards` | Credit cards | `country_code`, `card_type` (`personal` / `business`), `issuer`, `no_annual_fee`, `spend_category`, `card_name`, `store_cards` (`include` / `exclude` / `only`), `closed_cards` (`exclude` / `include` / `only`) (all optional) | `{ credit_cards: CreditCard[] }` |
+| `get_credit_card_by_id` | Credit card details | `credit_card_id` (required) | `{ credit_card: CreditCardDetail }` |
+| `get_credit_card_offers_by_store_name` | Credit card offers by store name | `store_name` (required), `country_code` | `{ stores: StoreCardOffers[] }` (issuer card-linked offers and PayPal) |
+
 ### Account tools (OAuth 2.1 sign-in)
 
 An anonymous call to any of these returns HTTP 401 with a `WWW-Authenticate` challenge pointing at
@@ -156,11 +176,46 @@ The comparison tools keep working without signing in.
 | `get_my_alerts` | My alerts | — | `alerts` | read-only |
 | `set_store_alert` | Set a store alert | `store_id`, `alert_type`, `threshold_percent` (all required) | `alerts` | write, non-destructive |
 | `remove_store_alert` | Remove a store alert | `store_id`, `alert_type` (both required) | `alerts` | write, **destructive** |
+| `get_my_cards` | My credit cards | `country_code` | `cards` | read-only |
+| `get_my_best_cards_by_store_name` | My best cards by store name | `store_name` (required), `country_code` | `cards` | read-only |
+| `get_my_best_cards_by_category` | My best cards by spend category | `country_code` | `cards` | read-only |
+| `get_my_card_alerts` | My credit card bonus alerts | — | `alerts` | read-only |
 
 The reads return `{ profile: UserProfile }`, `{ stores: FavoriteStore[] }` and `{ alerts: Alert[] }`;
 the writes return a confirmation sentence. `alert_type` is the same string on the way in and on the
 way out (`cashback` or `gift_card`), so a value read from `get_my_alerts` goes straight into
 `set_store_alert` or `remove_store_alert`.
+
+The card reads return `{ cards: WalletCard[] }`, `{ stores: StoreCardSuggestion[] }` (each with `cards`
+and `routes`), `{ categories: WalletCategoryRow[] }` and `{ record_high_scope, alerts: CardBonusAlert[] }`.
+
+### Credit cards
+
+- Every card carries `url` (its GotCashback page) and `apply_url` (the tracked Apply redirect).
+  Assistants should show both.
+- Rates are reward units per dollar. `*_percent` values and the dollar value of a points or miles bonus
+  use GotCashback's editorial cents-per-point valuation, so they are estimates.
+- `routes` in `get_my_best_cards_by_store_name` are complete ways to pay, best first: a cashback portal
+  plus your best card, an issuer's card-linked offer plus your card from that issuer, or PayPal plus
+  the best card for PayPal. An online issuer or PayPal offer is assumed to stack on the best cashback
+  portal other than its own, which the route names in `portal` and counts in its total. Routes with
+  `in_store: true` never include an online portal. `best` marks the best online route and the best
+  in-store route. Routes are alternatives to each other.
+- A card with `store_only: true` (`network_code: "store_card"`) is accepted only at the retailer that
+  offers it. It has `base_rate` 0, store rules only, and no `foreign_transaction_fee_percent` (the value
+  does not apply, which is not the same as "no foreign fee"). Pass `store_cards: "exclude"` to
+  `get_credit_cards` for general-purpose questions. The wallet tools offer a store card only at its own
+  retailer.
+- A card with `open_to_applicants: false` is closed to new applicants (`closed_on` says since when, if
+  known). It has no `sign_up_bonus` and no `apply_url`, and must never be recommended as a card to
+  apply for. `get_credit_cards` leaves closed cards out unless `closed_cards` is `"include"` or
+  `"only"`; the wallet tools still rank a closed card you hold.
+- The wallet tools are read-only. Add and configure your cards at
+  https://www.gotcashback.com/Account/Cards/ and card bonus alerts at
+  https://www.gotcashback.com/Account/Alerts/Cards/.
+- `cards` is a scope added in version 1.2.0. A connection authorized earlier does not have it: the
+  wallet tools answer with a "missing the 'cards' scope" error until you remove and re-add the
+  connector.
 
 ### Parameters
 
@@ -176,6 +231,7 @@ way out (`cashback` or `gift_card`), so a value read from `get_my_alerts` goes s
   portal result.
 - **`brand_name`** / **`category_name`** — a product brand (`Adidas`) or category (`dog food`);
   multi-word phrases fall back to matching individual words.
+- **`credit_card_id`** — the card's numeric id from a `get_credit_cards` result.
 - **`alert_type`** — `cashback` or `gift_card`. **`threshold_percent`** — greater than 0 and at most
   100 (10 means 10%). **`favorite`** — `true` to add, `false` to remove.
 
@@ -242,7 +298,7 @@ Alerts are the same ones you manage under Account → Alerts on the website.
 ## Authentication
 
 - Protected resource metadata: https://mcp.gotcashback.com/.well-known/oauth-protected-resource
-  (scopes `profile`, `favorites`, `alerts`, `offline_access`; bearer tokens in the `Authorization`
+  (scopes `profile`, `favorites`, `alerts`, `cards`, `offline_access`; bearer tokens in the `Authorization`
   header).
 - Authorization server: https://www.gotcashback.com/ — metadata at
   https://www.gotcashback.com/.well-known/oauth-authorization-server (also served as
@@ -270,6 +326,7 @@ Alerts are the same ones you manage under Account → Alerts on the website.
 | `profile` | Read your GotCashback profile (name, email, avatar) |
 | `favorites` | Read and change your favorite stores |
 | `alerts` | Read, create and remove your cashback and gift card alerts |
+| `cards` | Read your credit cards and the best one for a store or a spend category |
 | `offline_access` | Refresh tokens so the connection stays signed in |
 
 ## Endpoints

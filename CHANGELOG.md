@@ -4,6 +4,25 @@ The hosted server at `https://mcp.gotcashback.com` is deployed continuously; the
 the one reported in `serverInfo` and the server card, and is bumped when the registry listing is
 republished. Dates are the dates the change went live.
 
+## 1.2.0 — 2026-11-29
+
+Registry republish; the server reports 1.2.0, and the tools below are available, once this release
+is deployed.
+
+- **Credit card catalog** — three anonymous, read-only tools: `get_credit_cards` (filters for card
+  type, issuer, no annual fee, spend category, card name, store cards and closed cards),
+  `get_credit_card_by_id` (one card in full) and `get_credit_card_offers_by_store_name` (issuer
+  card-linked offers and PayPal at a store). United States catalog at present.
+- **Your own cards** — four read-only account tools: `get_my_cards`,
+  `get_my_best_cards_by_store_name` (your cards ranked at a store, plus complete ways to pay that
+  combine a cashback portal, a card-linked offer or PayPal with a card),
+  `get_my_best_cards_by_category` and `get_my_card_alerts`.
+- **New OAuth scope `cards`** for the wallet tools. A connection authorized before 1.2.0 does not
+  have it: remove and re-add the connector to grant it. `get_my_card_alerts` uses the existing
+  `alerts` scope.
+- Every card carries `url` and a tracked `apply_url`; store cards are marked `store_only`, and
+  cards closed to new applicants are marked `open_to_applicants: false` and carry no apply link.
+
 ## 1.1.2 — 2026-11-27
 
 Registry republish; the server reports 1.1.2 once the release below is deployed.
