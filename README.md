@@ -1,6 +1,6 @@
 # GotCashback MCP server
 
-**Endpoint:** `https://mcp.gotcashback.com` (Streamable HTTP) · **Docs:** https://www.gotcashback.com/mcp-server/ · **Registry name:** `com.gotcashback/gotcashback` · **Version:** 1.2.0
+**Endpoint:** `https://mcp.gotcashback.com` (Streamable HTTP) · **Docs:** https://www.gotcashback.com/mcp-server/ · **Registry name:** `com.gotcashback/gotcashback` · **Version:** 1.2.1
 
 GotCashback is a cashback comparison service, not a cashback portal. It compares the current cashback
 rates published by **138 cashback portals across 50 countries (44 in the United States)** for online
@@ -249,7 +249,7 @@ Every property carries a `description` in the tool's `outputSchema`; the essenti
   `points` and `rate` is the raw points number.
 - **Gift card**: `seller`, `type` (`Digital` / `Physical`), `value_type` (1 = fixed `value`/`price`,
   2 = ranges `value_from`…`value_to` / `price_from`…`price_to`), `discount_percent` (off face value),
-  `count`, `url` (tracked purchase link). The store wrapper adds `gift_cards_url`.
+  `count`, `url` (tracked purchase link), `multi_store_card` (only on a card that is also accepted at other stores: the name of the brand family it belongs to, such as "Darden Restaurants"). The store wrapper adds `gift_cards_url`.
 - **Portal**: `id`, `name`, `country_code`, `url`, `sign_up_bonus { amount, url }`, `minimum_payout` +
   `minimum_payout_currency`, `payment_frequency`, `payment_methods[]`.
 - **Deals**: `name` (matched brand/category), `stores[]` ranked by `best_cashback_rate.rate` then

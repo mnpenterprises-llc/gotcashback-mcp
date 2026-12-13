@@ -4,6 +4,17 @@ The hosted server at `https://mcp.gotcashback.com` is deployed continuously; the
 the one reported in `serverInfo` and the server card, and is bumped when the registry listing is
 republished. Dates are the dates the change went live.
 
+## 1.2.1 — 2026-12-13
+
+Registry republish; the change below is live, and the server reports 1.2.1 once this release is
+deployed.
+
+- **Multi-store gift cards** — a gift card that works at several stores (a restaurant group card
+  such as Darden Restaurants, or a brand family card such as Gap Brands) is now returned for every
+  store that accepts it, not only for the store it is sold under. Such a card carries the new
+  field `multi_store_card` with the name of the card; a store's own cards do not have the field.
+  Both gift card tools return it.
+
 ## 1.2.0 — 2026-11-29
 
 Registry republish; the server reports 1.2.0, and the tools below are available, once this release
