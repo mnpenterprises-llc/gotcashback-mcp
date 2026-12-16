@@ -1,6 +1,6 @@
 # GotCashback MCP server
 
-**Endpoint:** `https://mcp.gotcashback.com` (Streamable HTTP) · **Docs:** https://www.gotcashback.com/mcp-server/ · **Registry name:** `com.gotcashback/gotcashback` · **Version:** 1.2.1
+**Endpoint:** `https://mcp.gotcashback.com` (Streamable HTTP) · **Docs:** https://www.gotcashback.com/mcp-server/ · **Registry name:** `com.gotcashback/gotcashback` · **Version:** 1.3.0
 
 GotCashback is a cashback comparison service, not a cashback portal. It compares the current cashback
 rates published by **138 cashback portals across 50 countries (44 in the United States)** for online
@@ -77,6 +77,7 @@ same URL.
 - "Are there any discounted gift cards for Target?"
 - "What's the best cashback rate for Walmart in Canada?"
 - "Compare gift card discounts for Home Depot."
+- "Which gift cards have better than usual discounts right now?"
 - "Which cashback portals are available in the UK?"
 - "Where can I buy Adidas products with the best cashback?"
 - "Where can I buy dog food with the biggest discount?"
@@ -98,6 +99,7 @@ a plain question goes straight to the right lookup without any preliminary listi
 |---|---|
 | Cashback for a named store ("best cashback for Walmart", "Best Buy in-store cashback", "compare Expedia cashback portals") | `get_cashback_rates_by_store_name` |
 | Discounted gift cards for a named store ("best Gap gift card discount") | `get_gift_cards_by_store_name` |
+| Gift cards discounted more than usual right now, with no store named ("best gift card deals today") | `get_gift_card_deals` |
 | Where to buy a brand's products with the most savings ("best cashback on Adidas products") | `get_best_deals_by_brand` |
 | Where to buy a type of product with the most savings ("cheapest dog food with cashback") | `get_best_deals_by_category` |
 | A portal's sign-up bonus, minimum payout, payment schedule or payout methods | `get_portals_by_name` / `get_portals` |
@@ -115,6 +117,7 @@ User intent
  │    │                store_id known?   ──► get_cashback_rates_by_store_id
  │    └─ Gift card ──► store name known? ──► get_gift_cards_by_store_name
  │                     store_id known?   ──► get_gift_cards_by_store_id
+ │                     no store, "what is on deal"? ──► get_gift_card_deals
  ├─ A brand's products / a product category, not a store? ──► get_best_deals_by_brand / get_best_deals_by_category
  ├─ About a portal itself (bonus, payout, methods)?        ──► get_portals_by_name / get_portals
  ├─ Browse stores in a country?                            ──► get_stores_by_country
@@ -140,8 +143,9 @@ All read-only, idempotent and anonymous.
 |---|---|---|---|
 | `get_cashback_rates_by_store_name` | Cashback rates by store name | `store_name` (required), `country_code` | `{ stores: Store[] }` with `cashback_rates` |
 | `get_cashback_rates_by_store_id` | Cashback rates by store ID | `store_id` (required) | `{ store: Store }` with `cashback_rates` |
-| `get_gift_cards_by_store_name` | Gift card discounts by store name | `store_name` (required), `country_code` | `{ stores: StoreGiftCards[] }` |
-| `get_gift_cards_by_store_id` | Gift card discounts by store ID | `store_id` (required) | `{ gift_cards: GiftCard[] }` |
+| `get_gift_cards_by_store_name` | Gift card discounts by store name | `store_name` (required), `country_code` | `{ stores: StoreGiftCards[] }`, each with `best_discount_percent` and `usual_discount_percent` |
+| `get_gift_cards_by_store_id` | Gift card discounts by store ID | `store_id` (required) | `{ gift_cards: GiftCard[], best_discount_percent, usual_discount_percent }` |
+| `get_gift_card_deals` | Gift card deals: better than usual discounts | `country_code` (default `us`), `limit` (default 10, max 50) | `{ deals: GiftCardDeal[] }` |
 | `get_best_deals_by_brand` | Best deals for a brand | `brand_name` (required), `country_code` | `{ matches: DealsMatch[] }` (up to 5 brands) |
 | `get_best_deals_by_category` | Best deals for a category | `category_name` (required), `country_code` | `{ matches: DealsMatch[] }` (up to 5 categories) |
 | `get_stores_by_name` | Search stores by name | `store_name` (required), `country_code` | `{ stores: Store[] }` (identity only, no rates) |
@@ -250,6 +254,14 @@ Every property carries a `description` in the tool's `outputSchema`; the essenti
 - **Gift card**: `seller`, `type` (`Digital` / `Physical`), `value_type` (1 = fixed `value`/`price`,
   2 = ranges `value_from`…`value_to` / `price_from`…`price_to`), `discount_percent` (off face value),
   `count`, `url` (tracked purchase link), `multi_store_card` (only on a card that is also accepted at other stores: the name of the brand family it belongs to, such as "Darden Restaurants"). The store wrapper adds `gift_cards_url`.
+- **Gift card discount level** (both gift card tools, per store): `best_discount_percent` (the best
+  discount on sale now) and `usual_discount_percent` (the median of the store's daily best discount
+  over the last 30 days; absent when the store has fewer than 14 days of history). Compare the two to
+  tell whether today's discount is better than usual.
+- **Gift card deal** (`get_gift_card_deals`): `store_id`, `name`, `country_code`, `discount_percent`
+  (best discount now), `usual_discount_percent`, `sellers` (sellers carrying the store's cards),
+  `url`, `gift_cards_url`. Only popular stores whose discount is clearly above their usual one are
+  listed, best first; the list can be empty.
 - **Portal**: `id`, `name`, `country_code`, `url`, `sign_up_bonus { amount, url }`, `minimum_payout` +
   `minimum_payout_currency`, `payment_frequency`, `payment_methods[]`.
 - **Deals**: `name` (matched brand/category), `stores[]` ranked by `best_cashback_rate.rate` then

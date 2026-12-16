@@ -4,6 +4,21 @@ The hosted server at `https://mcp.gotcashback.com` is deployed continuously; the
 the one reported in `serverInfo` and the server card, and is bumped when the registry listing is
 republished. Dates are the dates the change went live.
 
+## 1.3.0 — 2026-12-16
+
+Registry republish; the server reports 1.3.0, and the changes below are available, once this
+release is deployed.
+
+- **Gift card deals** — new anonymous, read-only tool `get_gift_card_deals`: the stores in a country
+  whose best gift card discount right now is well above their usual discount, best first. Each deal
+  carries `discount_percent`, `usual_discount_percent`, `sellers`, `url` and `gift_cards_url`. Takes
+  an optional `country_code` (default `us`) and `limit` (default 10, at most 50). It is the same
+  list as the Gift Card Deals card on the GotCashback home page.
+- **Usual gift card discount** — both gift card tools now return, per store, `best_discount_percent`
+  (the best discount on sale now) and `usual_discount_percent` (the median of the store's daily best
+  discount over the last 30 days), so an assistant can say whether today's discount is better than
+  usual. `usual_discount_percent` is absent when the store has fewer than 14 days of history.
+
 ## 1.2.1 — 2026-12-13
 
 Registry republish; the change below is live, and the server reports 1.2.1 once this release is
